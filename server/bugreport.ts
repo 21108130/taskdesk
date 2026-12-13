@@ -90,6 +90,9 @@ const IPV6 = /(?<![A-Za-z0-9:.])(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}(?![\w:])|(?<!
 const URL_PASSWORD = /([a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^:\s/@"']*:)(?!\[secret\])([^\s/@"']+)@/g;
 const AUTH_SCHEME = /\b((?:[Bb]earer|Basic)\s+)(?!\[secret\])([^\s"',;]{8,})/g;
 const KEY_VALUE = /\b([A-Za-z0-9_-]*?(?:api[_-]?key|token|secret|password|passwd|pass|authorization|cookie|session)["']?\s*[:=]\s*(?:(?:Bearer|Basic)\s+)?)(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"',;]{6,}))/gi;
+/** A home folder written the Windows way, from a client on Windows (the desktop app) or a WSL share: C:\Users\ann,
+ *  c:\users\ann, \\wsl.localhost\Ubuntu\home\ann, and the same with doubled backslashes inside a JSON string. */
+const WIN_HOME = /(?:[A-Za-z]:|\\{1,2}(?:wsl\.localhost|wsl\$)\\{1,2}[^\\/\s'"]+)?(\\{1,2})(?:home|Users)\1[^\\/\s'"]+/gi;
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The words this install knows that would name someone or something: people, logins, Linux users, homes, hosts. */
@@ -133,6 +136,7 @@ export function mask(text: string, known: string[] = knownWords()): string {
   }
   return t
     .replace(/\/(?:home|Users)\/[^/\s'"]+/g, '~')
+    .replace(WIN_HOME, '~')
     .replace(URL_PASSWORD, '$1[secret]@')
     .replace(KEY_VALUE, (_, prefix: string, dq?: string, sq?: string) => (dq !== undefined ? `${prefix}"[secret]"` : sq !== undefined ? `${prefix}'[secret]'` : `${prefix}[secret]`))
     .replace(AUTH_SCHEME, '$1[secret]')
